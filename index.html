@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Generador congruencial mixto</title>
+<style>
+*{box-sizing:border-box}
+:root{--navy:#172554;--blue:#3157a4;--pale:#eef3ff;--ink:#202a3b;--muted:#68758a;--line:#e1e7f0}
+body{margin:0;background:#f4f6fb;color:var(--ink);font-family:Arial,Helvetica,sans-serif}
+.container{width:min(1100px,calc(100% - 32px));margin:36px auto}
+.hero{padding:28px 30px;margin-bottom:22px;border-radius:18px;color:#fff;background:linear-gradient(125deg,#172554,#3157a4);box-shadow:0 12px 28px #17255426}
+.eyebrow{font-size:11px;font-weight:700;letter-spacing:2px;opacity:.8}
+h1{margin:10px 0 8px;font-size:clamp(27px,4vw,38px)}
+.hero p{margin:0;color:#dce6ff}
+.panel{background:#fff;border:1px solid var(--line);border-radius:16px;padding:25px;margin-bottom:20px;box-shadow:0 5px 18px #1b2c4e0b}
+h2{margin:0 0 20px;font-size:20px;color:var(--navy)}
+.fields{display:grid;grid-template-columns:repeat(5,minmax(130px,1fr));gap:15px}
+label{display:flex;flex-direction:column;gap:8px;font-size:13px;font-weight:700;color:#39465b}
+input{width:100%;min-width:0;padding:12px 11px;border:1px solid #cfd8e7;border-radius:9px;color:var(--ink);background:#fff;font-size:16px;outline:none}
+input:focus{border-color:var(--blue);box-shadow:0 0 0 3px #3157a41f}
+small{min-height:14px;color:var(--muted);font-size:11px;font-weight:400}
+.formula{display:flex;align-items:center;gap:15px;margin-top:22px;padding:16px 18px;border-radius:10px;background:var(--pale);color:var(--navy)}
+.formula-label{color:var(--blue);font-size:10px;font-weight:800;letter-spacing:1.3px}
+.formula strong{font-size:19px;font-family:Georgia,serif}
+.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+button{border:0;border-radius:9px;padding:12px 18px;font-size:14px;font-weight:700;cursor:pointer}
+button:hover{filter:brightness(.96)}
+.primary{background:var(--blue);color:white}.secondary{background:#edf0f6;color:#344158}
+.error{min-height:18px;margin:12px 0 0;color:#b42318;font-size:13px}
+.results-heading{display:flex;align-items:center;justify-content:space-between;gap:15px;margin-bottom:18px}
+.results-heading h2{margin-bottom:6px}.results-heading p,.note{margin:0;color:var(--muted);font-size:13px}
+.summary{padding:8px 12px;border-radius:30px;background:#edf2ff;color:var(--blue);font-size:12px;font-weight:700;white-space:nowrap}
+.table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px}
+table{width:100%;border-collapse:collapse;min-width:650px}
+th,td{padding:13px 15px;text-align:center;border-bottom:1px solid var(--line);font-size:14px}
+th{background:#f3f6fc;color:#344158;font-size:12px;white-space:nowrap}
+tbody tr:last-child td{border-bottom:0}tbody tr:hover{background:#f8faff}
+td.operation{color:#59667b;font-family:Georgia,serif}td.value{color:var(--navy);font-weight:700}
+.empty{padding:28px;color:var(--muted)}
+.note{margin-top:14px;line-height:1.5}
+footer{padding:8px 0 24px;text-align:center;color:#8791a2;font-size:12px}
+@media(max-width:850px){.fields{grid-template-columns:repeat(2,minmax(130px,1fr))}}
+@media(max-width:520px){.container{width:calc(100% - 20px);margin:15px auto}.hero,.panel{padding:20px}.fields{grid-template-columns:1fr 1fr;gap:12px}.formula{align-items:flex-start;flex-direction:column;gap:8px}.formula strong{font-size:17px}.results-heading{align-items:flex-start;flex-direction:column}}
+</style>
+</head>
+<body>
+<main class="container">
+<header class="hero"><div class="eyebrow">NÚMEROS PSEUDOALEATORIOS</div><h1>Generador congruencial mixto</h1><p>Modifica los parámetros y genera la tabla paso a paso.</p></header>
+<section class="panel">
+<h2>Parámetros del ejercicio</h2>
+<div class="fields">
+<label>Mixto – período<input id="periodo" type="number" min="1" max="1000" step="1" value="8"><small>Cantidad de filas que se mostrarán.</small></label>
+<label>Multiplicador (a)<input id="a" type="number" step="1" value="5"></label>
+<label>Incremento (c)<input id="c" type="number" step="1" value="3"></label>
+<label>Módulo (m)<input id="modulo" type="number" min="1" step="1" value="8"></label>
+<label>Semilla inicial (X₀)<input id="semilla" type="number" step="1" value="1"></label>
+</div>
+<div class="formula"><span class="formula-label">FÓRMULA</span><strong id="formulaTexto">Xₙ₊₁ = (5Xₙ + 3) mod 8</strong></div>
+<div class="actions"><button id="generar" class="primary" type="button">Generar resultados</button><button id="restablecer" class="secondary" type="button">Restablecer ejemplo</button></div>
+<p id="error" class="error" role="alert"></p>
+</section>
+<section class="panel">
+<div class="results-heading"><div><h2>Tabla de resultados</h2><p>Se calcula cada valor usando el residuo de la división.</p></div><div id="resumen" class="summary">8 iteraciones</div></div>
+<div class="table-wrap"><table><thead><tr><th>n</th><th>Xₙ</th><th>(aXₙ + c) / m</th><th>Xₙ₊₁</th><th>U = Xₙ₊₁ / m</th></tr></thead><tbody id="tablaResultados"><tr><td colspan="5" class="empty">Preparando cálculo...</td></tr></tbody></table></div>
+<p class="note">U se calcula dividiendo el nuevo valor Xₙ₊₁ entre el módulo. Se muestran hasta 6 decimales.</p>
+</section><footer>Generador congruencial mixto · HTML, CSS y JavaScript</footer>
+</main>
+<script>
+(function(){
+const $=id=>document.getElementById(id);
+const ids=["periodo","a","c","modulo","semilla"];
+function actualizarFormula(){
+ const a=$("a").value||"a",c=$("c").value||"c",m=$("modulo").value||"m";
+ $("formulaTexto").textContent="Xₙ₊₁ = ("+a+"Xₙ + "+c+") mod "+m;
+}
+function fmt(v){return Number(v.toFixed(6)).toString();}
+function generar(){
+ const periodo=Number($("periodo").value),a=Number($("a").value),c=Number($("c").value),m=Number($("modulo").value),semilla=Number($("semilla").value);
+ const error=$("error"),tbody=$("tablaResultados");error.textContent="";tbody.innerHTML="";
+ if(!Number.isInteger(periodo)||periodo<1||periodo>1000){error.textContent="El período debe ser un entero entre 1 y 1000.";return;}
+ if(![a,c,m,semilla].every(Number.isFinite)||![a,c,m,semilla].every(Number.isInteger)){error.textContent="Todos los parámetros deben ser números enteros.";return;}
+ if(m<=0){error.textContent="El módulo debe ser mayor que cero.";return;}
+ let x=((semilla%m)+m)%m;
+ const fragment=document.createDocumentFragment();
+ for(let n=0;n<periodo;n++){
+  const calculo=a*x+c;
+  const residuo=((calculo%m)+m)%m;
+  const cociente=(calculo-residuo)/m;
+  const uniforme=residuo/m;
+  const tr=document.createElement("tr");
+  const celdas=[{v:n},{v:x,k:"value"},{v:cociente+" + "+residuo+"/"+m,k:"operation"},{v:residuo,k:"value"},{v:fmt(uniforme)}];
+  celdas.forEach(o=>{const td=document.createElement("td");td.textContent=o.v;if(o.k)td.className=o.k;tr.appendChild(td);});
+  fragment.appendChild(tr);x=residuo;
+ }
+ tbody.appendChild(fragment);
+ $("resumen").textContent=periodo+(periodo===1?" iteración":" iteraciones");
+}
+function reset(){ $("periodo").value=8;$("a").value=5;$("c").value=3;$("modulo").value=8;$("semilla").value=1;actualizarFormula();generar();}
+ids.forEach(id=>$(id).addEventListener("input",actualizarFormula));
+$("generar").addEventListener("click",generar);
+$("restablecer").addEventListener("click",reset);
+actualizarFormula();generar();
+})();
+</script>
+</body></html>
